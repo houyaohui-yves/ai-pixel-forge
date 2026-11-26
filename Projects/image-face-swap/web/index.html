@@ -4,20 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Facework · 本地图片工作台</title>
+  <title>Facework · 本地人像工作台</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
+  <script src="/video.js" defer></script>
+  <script src="/diagnostics.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#workspace" aria-label="Facework 图片工作台"><span class="brand-mark">F<span>·</span></span><span>Facework<small>本地人像工作台</small></span></a>
+      <a class="brand" href="#workspace" aria-label="Facework 人像工作台"><span class="brand-mark">F<span>·</span></span><span>Facework<small>本地人像工作台</small></span></a>
       <div class="nav-label">工作空间</div>
       <nav aria-label="主要导航">
         <button class="nav-item active" data-page="workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg>图片换脸<span class="nav-dot"></span></button>
         <button class="nav-item" data-page="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10H4Z"/><circle cx="12" cy="12" r="2"/><path d="M8 18v-1a4 4 0 0 1 8 0v1"/></svg>人物素材库</button>
+        <button class="nav-item" data-page="training"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l4-5 3 2 5-8"/><circle cx="12" cy="10" r="1"/></svg>模型训练</button>
+        <button class="nav-item" data-page="video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="m16 10 5-3v10l-5-3Z"/></svg>视频换脸</button>
+        <button class="nav-item" data-page="diagnostics"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10l2 2 4-4"/></svg>人物试换对比</button>
       </nav>
-      <div class="sidebar-note"><span class="tiny-label">当前流程</span><p>选择已训练模型<br>导入目标图片<br>调整融合并保存</p><span class="note-rule"></span><p class="muted">人物素材与换脸模型分别管理。整理素材不会自动生成模型。</p></div>
+      <div class="sidebar-note"><span class="tiny-label">当前流程</span><p>整理朋友照片<br>建立可复用身份档案<br>选择图片或视频并换脸</p><span class="note-rule"></span><p class="muted">身份档案可用于不同目标。素材与处理结果都保存在本机。</p></div>
       <div class="runtime"><span class="status-light" id="connection-light"></span><div><strong id="runtime-state">连接本地服务…</strong><small id="runtime-device">正在读取设备状态</small></div><button id="refresh-status" class="icon-button" title="刷新运行状态" aria-label="刷新运行状态">↻</button></div>
     </aside>
 
@@ -26,14 +31,14 @@
       <div id="global-error" class="notice error-notice" role="alert" hidden><span id="global-error-text"></span><button class="icon-button" id="dismiss-error" aria-label="关闭错误提示">×</button></div>
 
       <section id="workspace-page" class="page" aria-labelledby="workspace-title">
-        <div class="page-heading"><div><span class="eyebrow">IMAGE WORKSPACE</span><h1 id="workspace-title">让每一张脸，自然融入。</h1><p>使用已训练的人物模型，完成单张图片的换脸与融合。</p></div><button class="button secondary" id="reset-workspace">清空工作台</button></div>
+        <div class="page-heading"><div><span class="eyebrow">IMAGE WORKSPACE</span><h1 id="workspace-title">让每一张脸，自然融入。</h1><p>选择想换成的人物，再导入目标照片，在本机完成换脸与融合。</p></div><button class="button secondary" id="reset-workspace">清空工作台</button></div>
         <div class="workspace-grid">
           <div class="work-area">
             <div class="panel image-panel">
               <div class="panel-heading"><div class="panel-title"><span class="step-number">01</span><h2>图片预览</h2></div><div class="view-legend"><span class="legend-dot"></span>原图与结果对照</div></div>
               <div class="image-pair">
                 <div class="image-column"><div class="image-label"><span>目标原图</span><span id="image-dimensions">未导入</span></div><label class="image-stage upload-stage" id="target-dropzone" for="target-file" tabindex="0" role="button" aria-label="选择目标图片"><div class="empty-image" id="target-empty"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="8" width="40" height="40" rx="10"/><circle cx="21" cy="21" r="4"/><path d="m9 38 12-12 10 10 6-6 10 10"/></svg><strong>导入一张目标图片</strong><span>点击选择，或将图片拖入这里</span><small>支持 JPG、PNG、WEBP</small></div><img id="target-image" alt="目标原图" hidden><div class="image-hover-action" id="replace-image" hidden>更换图片</div></label></div>
-                <div class="image-column"><div class="image-label"><span>换脸结果</span><span id="result-meta">等待处理</span></div><div class="image-stage result-stage"><div class="empty-image" id="result-empty"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M20 10H10v10m26-10h10v10M10 36v10h10m16 0h10V36"/><path d="m22 28 4 4 9-10"/></svg><strong>在这里查看结果</strong><span>选择人物模型与目标人脸后开始</span></div><img id="result-image" alt="换脸处理结果" hidden></div></div>
+                <div class="image-column"><div class="image-label"><span>换脸结果</span><span id="result-meta">等待处理</span></div><div class="image-stage result-stage"><div class="empty-image" id="result-empty"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M20 10H10v10m26-10h10v10M10 36v10h10m16 0h10V36"/><path d="m22 28 4 4 9-10"/></svg><strong>在这里查看结果</strong><span>选择源人物与目标人脸后开始</span></div><img id="result-image" alt="换脸处理结果" hidden></div></div>
               </div>
               <div id="work-progress" class="work-progress" role="status" aria-live="polite" hidden><span class="spinner"></span><span id="work-progress-text">正在处理…</span></div>
               <div class="image-footer"><span id="image-filename">图片会在本地服务中处理</span><a class="button secondary small disabled" id="download-result" aria-disabled="true" download="facework-result.png">保存 PNG</a></div>
@@ -44,12 +49,21 @@
           </div>
 
           <aside class="settings panel" aria-label="换脸设置">
-            <div class="panel-heading"><div class="panel-title"><span class="step-number">03</span><h2>模型与融合</h2></div></div>
-            <div class="settings-body"><label class="field-label" for="model-select">人物模型</label><select id="model-select" disabled><option value="">正在读取模型…</option></select><div id="model-description" class="field-help">人物身份来自已训练模型。</div><div id="no-models" class="model-empty" hidden><strong>尚未发现可用模型</strong><p>请导入已训练的 SAEHD df / df-d 模型（首版支持），然后刷新列表。</p><p>上传朋友照片到素材库不会自动训练或切换人物模型。</p><button class="text-button" id="refresh-models">重新读取模型 ↻</button></div>
-              <details class="model-import"><summary>导入本地训练模型</summary><form id="import-model-form"><label class="field-label" for="model-directory">模型文件夹路径</label><input id="model-directory" type="text" placeholder="包含 *_SAEHD_data.dat 的文件夹" required autocomplete="off"><label class="field-label" for="model-name">显示名称（可选）</label><input id="model-name" type="text" maxlength="80" placeholder="例如：朋友 A · 第一版"><button id="import-model-button" class="button secondary small" type="submit">导入模型</button><p id="import-feedback" class="field-help" role="status"></p><p class="field-help">首版支持 SAEHD df / df-d；保留四个组件权重与 data.dat。仅记录本机路径。</p></form></details><p id="runtime-issues" class="notice warning-notice" hidden></p><div class="settings-divider"></div><div class="field-heading"><label class="field-label" for="feather">边缘羽化</label><output id="feather-value" for="feather">8</output></div><input id="feather" type="range" min="0" max="30" value="8"><div class="range-labels"><span>清晰边缘</span><span>柔和过渡</span></div>
+            <div class="panel-heading"><div class="panel-title"><span class="step-number">03</span><h2>人物与融合</h2></div></div>
+            <div class="settings-body">
+              <label class="field-label" for="swap-mode">换脸方式</label><select id="swap-mode"><option value="identity">人物身份 · 用于不同目标</option><option value="model">已训练模型 · 指定人物</option></select>
+              <div id="identity-swap-settings" class="source-settings">
+                <label class="field-label" for="source-identity-select">源人物 · 想换成谁</label><select id="source-identity-select" disabled><option value="">正在读取人物…</option></select>
+                <p id="source-identity-description" class="field-help" role="status">先在人物素材库建立身份档案。</p>
+                <p id="identity-engine-issues" class="notice warning-notice" role="status" hidden></p>
+                <button id="prepare-source-identity" type="button" class="button secondary small source-library-link">前往人物素材库</button>
+                <p class="field-help">一份身份档案可用于不同目标，无需为每个目标重新训练。首次载入可能稍慢。</p>
+              </div>
+              <div id="model-swap-settings" class="source-settings" hidden><label class="field-label" for="model-select">人物模型</label><select id="model-select" disabled><option value="">正在读取模型…</option></select><div id="model-description" class="field-help">人物身份来自已训练模型。</div><div id="no-models" class="model-empty" hidden><strong>尚未发现可用模型</strong><p>请在「模型训练」页训练并保存，或导入已有的 SAEHD df / df-d 模型。</p><p>上传朋友照片到素材库不会自动训练或切换人物模型。</p><button class="text-button" id="refresh-models">重新读取模型 ↻</button></div>
+              <details class="model-import"><summary>导入本地训练模型</summary><form id="import-model-form"><label class="field-label" for="model-directory">模型文件夹路径</label><input id="model-directory" type="text" placeholder="包含 *_SAEHD_data.dat 的文件夹" required autocomplete="off"><label class="field-label" for="model-name">显示名称（可选）</label><input id="model-name" type="text" maxlength="80" placeholder="例如：朋友 A · 第一版"><button id="import-model-button" class="button secondary small" type="submit">导入模型</button><p id="import-feedback" class="field-help" role="status"></p><p class="field-help">首版支持 SAEHD df / df-d；保留四个组件权重与 data.dat。仅记录本机路径。</p></form></details></div><p id="runtime-issues" class="notice warning-notice" hidden></p><div class="settings-divider"></div><div class="field-heading"><label class="field-label" for="feather">边缘羽化</label><output id="feather-value" for="feather">8</output></div><input id="feather" type="range" min="0" max="30" value="8"><div class="range-labels"><span>清晰边缘</span><span>柔和过渡</span></div>
               <div class="field-heading spaced"><label class="field-label" for="erode">遮罩收缩</label><output id="erode-value" for="erode">2</output></div><input id="erode" type="range" min="0" max="20" value="2"><div class="field-help">收小融合范围，减少脸部边缘残留。</div>
               <label class="toggle-row" for="color-match"><span><strong>颜色匹配</strong><small>让换脸区域接近原图肤色</small></span><input type="checkbox" id="color-match" checked><span class="toggle-track" aria-hidden="true"></span></label>
-              <div class="settings-divider"></div><button class="button primary process-button" id="swap-button" disabled><span>开始图片换脸</span></button><p class="process-help" id="process-help">先导入目标图片并选择模型。</p><div class="settings-footnote">修改参数后，请重新生成结果。</div>
+              <div class="settings-divider"></div><button class="button primary process-button" id="swap-button" disabled><span>开始图片换脸</span></button><p class="process-help" id="process-help">先选择源人物并导入目标图片。</p><div class="settings-footnote">修改参数后，请重新生成结果。</div>
             </div>
           </aside>
         </div>
@@ -57,13 +71,175 @@
       </section>
 
       <section id="library-page" class="page" aria-labelledby="library-title" hidden>
-        <div class="page-heading"><div><span class="eyebrow">IDENTITY LIBRARY</span><h1 id="library-title">为每个人，整理好素材。</h1><p>按人物保存人脸图片，检查质量并导出，用于后续训练。</p></div><span class="subtle-tag">本地素材库</span></div>
-        <div class="notice library-note"><span class="info-symbol">i</span><span><strong>素材整理不会自动训练模型。</strong> 图片换脸页需要另外导入已训练的 SAEHD df / df-d 人物模型。</span></div>
+        <div class="page-heading"><div><span class="eyebrow">IDENTITY LIBRARY</span><h1 id="library-title">为每个人，整理好素材。</h1><p>按人物保存照片，挑选清晰素材，建立可以反复使用的身份档案。</p></div><span class="subtle-tag">本地素材库</span></div>
+        <div class="notice library-note"><span class="info-symbol">i</span><span><strong>先建立身份档案，再到图片或视频换脸页选择这个人。</strong> 这一步提取人物特征，无需训练，也无需目标人物的素材库；已有训练流程仍可使用。</span></div>
         <div class="library-grid"><aside class="panel people-panel"><div class="panel-heading"><h2>人物</h2><span id="identity-count" class="subtle-tag">0</span></div><form id="create-identity-form" class="new-identity-form"><label for="identity-name" class="sr-only">新人物名称</label><input id="identity-name" type="text" maxlength="60" placeholder="新人物名称" required autocomplete="off"><button class="button secondary small" type="submit" id="create-identity-button">创建</button></form><div id="identity-list" class="identity-list"></div><p class="people-empty muted" id="people-empty">先创建一个人物，再添加照片。</p></aside>
-          <div class="panel library-content"><div class="panel-heading library-toolbar"><div><h2 id="selected-identity-name">选择或创建人物</h2><p id="library-summary" class="field-help">每个人的素材独立保存。</p></div><div class="toolbar-buttons"><a class="button secondary small disabled" id="export-identity" aria-disabled="true">导出 ZIP</a><button class="button primary small" id="add-library-images" disabled>添加照片 +</button></div></div><div id="library-progress" class="work-progress" role="status" aria-live="polite" hidden><span class="spinner"></span><span id="library-progress-text"></span></div><div id="library-empty" class="library-empty"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="20" r="9"/><path d="M10 47v-6a18 18 0 0 1 36 0v6"/></svg><strong>把人物素材集中在这里</strong><span>添加清晰、光线自然、角度多样的照片。</span></div><div id="library-items" class="library-items"></div><div class="library-bottom-note">多人照片会暂停收录，请先裁出对应人物再添加。质量提示和朝向仅为辅助筛选，不验证身份，也不保证训练效果。</div></div>
+          <div class="panel library-content"><div class="panel-heading library-toolbar"><div><h2 id="selected-identity-name">选择或创建人物</h2><p id="library-summary" class="field-help">每个人的素材独立保存。</p></div><div class="toolbar-buttons"><a class="button secondary small disabled" id="export-identity" aria-disabled="true">导出 ZIP</a><button class="button primary small" id="add-library-images" disabled>添加照片 +</button></div></div><div id="library-progress" class="work-progress" role="status" aria-live="polite" hidden><span class="spinner"></span><span id="library-progress-text"></span></div><div id="identity-profile-panel" class="identity-profile-panel" hidden>
+              <div class="identity-profile-heading"><div><h3>可复用身份档案</h3><p id="identity-profile-status" class="field-help" role="status">尚未建立</p></div><span id="identity-profile-badge" class="subtle-tag">尚未建立</span></div>
+              <p class="field-help">1 张清晰照片即可尝试。建议选少量同一个人的自然照片，覆盖不同角度；无需把所有照片都用上。</p>
+              <div class="identity-profile-actions"><button id="build-identity-profile" type="button" class="button primary small" disabled>建立身份档案</button><button id="use-identity-profile" type="button" class="button secondary small" disabled>用这个人物换脸</button><button id="clear-profile-selection" type="button" class="text-button" disabled>清除勾选</button></div>
+              <p id="identity-profile-selection" class="field-help" role="status">未勾选照片时，自动挑选最多 8 张；也可勾选 1～12 张。</p>
+              <p id="identity-profile-help" class="field-help" role="status"></p>
+            </div><div id="library-empty" class="library-empty"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="20" r="9"/><path d="M10 47v-6a18 18 0 0 1 36 0v6"/></svg><strong>把人物素材集中在这里</strong><span>添加清晰、光线自然、角度多样的照片。</span></div><div id="library-items" class="library-items"></div><div class="library-bottom-note">多人照片会暂停收录，请先裁出对应人物再添加。质量提示和朝向仅为辅助筛选，不验证身份；请确认素材属于同一个人。</div></div>
         </div><input id="library-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
       </section>
-      <footer class="app-footer"><span>FACEWORK / 本地图片工作台</span><span>基于 DeepFaceLab 模型流程</span></footer>
+      <section id="training-page" class="page" aria-labelledby="training-title" hidden>
+        <div class="page-heading"><div><span class="eyebrow">LOCAL MODEL TRAINING</span><h1 id="training-title">从人物素材，到自己的模型。</h1><p>选择两个人物的素材，在本机训练、查看预览并保存模型。</p></div><span class="subtle-tag" id="training-device">本地训练</span></div>
+        <div class="notice library-note"><span class="info-symbol">i</span><span><strong>这里保留针对源、目标人物的配对训练。</strong> 若希望同一个人用于不同目标，请在「人物素材库」建立身份档案，无需先进行这项训练。</span></div>
+        <div id="training-connection-error" class="notice warning-notice" role="status" hidden></div>
+        <div class="training-grid">
+          <aside class="panel training-setup">
+            <div class="panel-heading"><div class="panel-title"><span class="step-number">01</span><h2>新建训练任务</h2></div></div>
+            <form id="create-training-form" class="training-form">
+              <div><label class="field-label" for="training-name">任务名称</label><input id="training-name" type="text" maxlength="80" placeholder="例如：朋友 A → 目标 B" required autocomplete="off"></div>
+              <div><label class="field-label" for="training-source">源人物 · 想换成谁</label><select id="training-source" required><option value="">请选择源人物</option></select></div>
+              <div><label class="field-label" for="training-target">目标人物 · 原图中的人</label><select id="training-target" required><option value="">请选择目标人物</option></select><p class="field-help">选择不同人物的素材库。目标素材应来自之后准备换脸的人。</p></div>
+              <div class="training-form-row"><div><label class="field-label" for="training-resolution">训练分辨率</label><select id="training-resolution"><option value="128">128 × 128 · 推荐起步</option><option value="256">256 × 256</option></select></div><div><label class="field-label" for="training-batch">批次大小</label><select id="training-batch"><option value="1">1 · 更省内存</option><option value="2" selected>2 · 推荐</option><option value="4">4</option></select></div></div>
+              <div><label class="field-label" for="training-steps">本次训练步数</label><input id="training-steps" type="number" min="1" max="100000" step="1" value="1000" required><p class="field-help">达到步数后自动保存并结束。可随时暂停保存，之后追加步数继续。</p></div>
+              <p class="training-config-note">首版采用轻量模型，从零开始训练。128 分辨率适合先跑通流程；迭代次数不代表最终画质。</p>
+              <button id="start-training" class="button primary" type="submit" disabled>开始训练</button>
+              <p id="training-start-help" class="field-help" role="status">正在读取人物素材与训练状态…</p>
+            </form>
+          </aside>
+          <div class="training-work-area">
+            <div class="panel training-monitor">
+              <div class="panel-heading"><div class="panel-title"><span class="step-number">02</span><h2>训练进度</h2></div><span id="training-state" class="subtle-tag" role="status">尚无任务</span></div>
+              <div class="training-monitor-body">
+                <label class="field-label" for="training-job-select">训练任务</label><select id="training-job-select" disabled><option value="">尚无训练任务</option></select>
+                <div id="training-empty" class="training-empty"><strong>创建第一个训练任务</strong><span>选择源与目标人物，保留推荐配置，先验证整个流程。</span></div>
+                <div id="training-job-details" hidden>
+                  <p id="training-pair" class="training-pair"></p>
+                  <div class="training-progress-heading"><strong id="training-iteration">0 / 0 步</strong><span id="training-speed">等待开始</span></div>
+                  <progress id="training-progress" max="1" value="0" aria-label="训练迭代进度"></progress>
+                  <p id="training-save-status" class="field-help" role="status"></p>
+                  <div class="training-losses"><div><span>源重建损失</span><strong id="training-source-loss">—</strong></div><div><span>目标重建损失</span><strong id="training-target-loss">—</strong></div><div><span>遮罩损失</span><strong id="training-mask-loss">—</strong></div><div><span>总损失</span><strong id="training-total-loss">—</strong></div></div>
+                  <p id="training-job-error" class="notice warning-notice" role="alert" hidden></p>
+                  <div class="training-actions"><button id="stop-training" class="button secondary" type="button" hidden>暂停并保存</button><div id="training-resume-group" class="training-resume-group" hidden><label for="training-resume-steps">追加步数</label><input id="training-resume-steps" type="number" min="1" max="100000" step="1" value="1000" required><button id="resume-training" class="button secondary" type="button">继续训练</button></div><button id="use-trained-model" class="button primary" type="button" disabled>使用此模型</button></div>
+                  <p id="training-action-help" class="field-help"></p>
+                </div>
+              </div>
+            </div>
+            <div class="panel training-preview-panel">
+              <div class="panel-heading"><div class="panel-title"><span class="step-number">03</span><h2>训练预览</h2></div><span id="training-preview-step" class="subtle-tag">等待训练</span></div>
+              <div id="training-preview-empty" class="training-empty"><strong>预览会随训练更新</strong><span>观察源与目标的重建，以及目标换成源的效果。</span></div>
+              <figure id="training-preview-figure" class="training-preview" hidden><div class="training-preview-labels"><span>源素材</span><span>源重建</span><span>源遮罩</span></div><div class="training-preview-image"><img id="training-preview-image" alt="训练预览：上排为源素材、源重建、源遮罩；下排为目标素材、目标重建、目标换成源"><div class="training-preview-labels training-preview-second-row" aria-hidden="true"><span>目标素材</span><span>目标重建</span><span>目标换成源</span></div></div><figcaption>初期模糊属于训练过程的一部分。对照预览判断人物特征与重建情况，损失数值只作辅助参考。</figcaption></figure>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="video-page" class="page" aria-labelledby="video-title" hidden>
+        <div class="page-heading"><div><span class="eyebrow">VIDEO WORKSPACE</span><h1 id="video-title">让一个身份，贯穿整段画面。</h1><p>选择想换成的人物，再在原片中指定目标人脸。先看短片，再处理完整范围。</p></div><button id="video-refresh" class="button secondary" type="button">刷新任务</button></div>
+        <div id="video-connection-error" class="notice warning-notice" role="status" hidden></div>
+        <div id="video-capability-error" class="notice warning-notice" role="status" hidden></div>
+        <div class="video-grid">
+          <aside class="video-sidebar">
+            <div class="panel"><div class="panel-heading"><div class="panel-title"><span class="step-number">01</span><h2>导入视频</h2></div></div><div class="video-body">
+              <label class="field-label" for="video-name">新任务名称（可选）</label><input id="video-name" type="text" maxlength="80" placeholder="例如：朋友 A · 旅行片段" autocomplete="off">
+              <button id="video-upload" class="button secondary" type="button">选择本地视频</button><input id="video-file" type="file" accept="video/mp4,video/quicktime,.mp4,.mov" hidden>
+              <p class="field-help">首版支持 1080p 及以下 SDR MP4 / MOV。导入会在本机保存原片副本；不上传云端，也不纳入 Git。</p>
+              <div id="video-upload-progress-wrap" hidden><progress id="video-upload-progress" max="1" value="0" aria-label="视频上传进度"></progress><p id="video-upload-progress-text" class="field-help" role="status"></p></div>
+              <label class="field-label" for="video-job-select">已有任务</label><select id="video-job-select" disabled><option value="">尚无视频任务</option></select>
+              <p id="video-media-info" class="field-help">导入后显示时长、尺寸和帧率。</p><p id="video-storage-info" class="field-help"></p>
+              <button id="video-finish-import" type="button" class="button secondary small" hidden>分析已上传视频</button>
+            </div></div>
+            <div class="panel"><div class="panel-heading"><div class="panel-title"><span class="step-number">03</span><h2>人物与处理范围</h2></div></div><form id="video-config-form" class="video-body">
+              <label class="field-label" for="video-source">源人物 · 想换成谁</label><select id="video-source" disabled><option value="">先建立人物身份档案</option></select><p id="video-source-help" class="field-help"></p>
+              <div class="video-field-row"><div><label class="field-label" for="video-start">开始（秒）</label><input id="video-start" type="number" min="0" step="0.001" value="0" required></div><div><label class="field-label" for="video-end">结束（秒）</label><input id="video-end" type="number" min="0.001" step="0.001" required></div></div>
+              <label class="field-label" for="video-audio">保留音轨</label><select id="video-audio"><option value="-1">不保留声音</option></select>
+              <details class="video-blend">
+                <summary>融合设置</summary>
+                <div class="blend-label-row"><label class="field-label" for="video-feather">边缘羽化</label><button type="button" class="blend-help-button" data-blend-help="video-feather-help" aria-label="边缘羽化说明" aria-expanded="false" aria-controls="video-feather-help">?</button></div>
+                <div id="video-feather-help" class="blend-help" hidden><p>让换上去的人脸与原画面的交界逐渐过渡，减轻“贴上去”的硬边。</p><p><strong>有明显接缝：</strong>适当调大。<strong>边缘发虚或原脸透出：</strong>适当调小。它柔化的是融合边缘，不会补回模糊的五官细节。</p><p class="blend-help-range">范围 0–30，默认 8；0 表示不做额外羽化。数值按人脸处理区域计算，不是原视频画面的像素数。</p></div>
+                <input id="video-feather" type="number" min="0" max="30" step="1" value="8" required aria-describedby="video-feather-help">
+                <div class="blend-label-row"><label class="field-label" for="video-erode">遮罩收缩</label><button type="button" class="blend-help-button" data-blend-help="video-erode-help" aria-label="遮罩收缩说明" aria-expanded="false" aria-controls="video-erode-help">?</button></div>
+                <div id="video-erode-help" class="blend-help" hidden><p>遮罩决定“哪些位置使用新的人脸”。收缩会把替换范围向内缩小，保留更多原画面的外缘。</p><p><strong>发际线、脸边出现杂色：</strong>可适当调大。<strong>原脸轮廓残留或替换范围太小：</strong>调小。数值过大会露出原脸；它不能识别并保护挡在脸前的手或头发。</p><p class="blend-help-range">范围 0–20，默认 2；0 表示不做额外收缩。数值按人脸处理区域计算。</p></div>
+                <input id="video-erode" type="number" min="0" max="20" step="1" value="2" required aria-describedby="video-erode-help">
+                <div class="blend-label-row"><span class="field-label" id="video-mask-edges-label">四边替换范围</span><button type="button" class="blend-help-button" data-blend-help="video-mask-edges-help" aria-label="四边替换范围说明" aria-expanded="false" aria-controls="video-mask-edges-help">?</button></div>
+                <div id="video-mask-edges-help" class="blend-help" hidden><p>分别调整替换区域的上、下、左、右边缘。<strong>正值向外扩大，负值向内缩小。</strong>例如额头覆盖太多，可减小“上”；下巴仍露出原脸，可适当增大“下”。</p><p>左右指画面中对齐后人脸处理区域的左右，不是人物的解剖学左右。它只调整融合范围，不会识别遮挡物。</p><p class="blend-help-range">每边 −20～20，默认均为 0。单位是对齐人脸区域的像素，不是原视频像素；调整后点击“预览替换范围”检查。</p></div>
+                <div class="video-mask-edges" role="group" aria-labelledby="video-mask-edges-label" aria-describedby="video-mask-edges-help">
+                  <div><label class="field-label" for="video-mask-top">上</label><input id="video-mask-top" type="number" min="-20" max="20" step="1" value="0" required></div>
+                  <div><label class="field-label" for="video-mask-bottom">下</label><input id="video-mask-bottom" type="number" min="-20" max="20" step="1" value="0" required></div>
+                  <div><label class="field-label" for="video-mask-left">画面左</label><input id="video-mask-left" type="number" min="-20" max="20" step="1" value="0" required></div>
+                  <div><label class="field-label" for="video-mask-right">画面右</label><input id="video-mask-right" type="number" min="-20" max="20" step="1" value="0" required></div>
+                </div>
+                <div class="video-mask-reset-row"><span class="field-help">−20 缩小 · 0 默认 · +20 扩大</span><button id="video-mask-reset" class="text-button" type="button">四边归零</button></div>
+                <div class="blend-label-row"><label class="video-check"><input id="video-color-match" type="checkbox" checked aria-describedby="video-color-match-help">颜色匹配</label><button type="button" class="blend-help-button" data-blend-help="video-color-match-help" aria-label="颜色匹配说明" aria-expanded="false" aria-controls="video-color-match-help">?</button></div>
+                <div id="video-color-match-help" class="blend-help" hidden><p>让生成人脸的亮度、色调和对比度更接近原画面中目标人脸，减轻肤色与光线不一致。</p><p><strong>通常保持开启。</strong>如果出现偏色、灰脸，或原片有明显彩色灯光，可降低强度或关闭后生成短片对比。它不改变源人物身份，也不能修复遮挡或增加清晰度。</p><p class="blend-help-range">强度 0% 不做颜色调整，100% 使用完整颜色匹配，默认 100%。关闭开关会停用强度设置，但保留之前的数值。</p></div>
+                <label class="field-label video-blend-sub-label" for="video-color-strength">匹配强度</label>
+                <div class="video-percent-control"><input id="video-color-strength" type="range" min="0" max="100" step="1" value="100" aria-describedby="video-color-match-help"><label class="video-percent-number"><input id="video-color-strength-number" type="number" min="0" max="100" step="1" value="100" required aria-label="颜色匹配强度百分比" aria-describedby="video-color-match-help"><span aria-hidden="true">%</span></label></div>
+                <div class="blend-label-row"><label class="field-label" for="video-stability">视频稳定度</label><button type="button" class="blend-help-button" data-blend-help="video-stability-help" aria-label="视频稳定度说明" aria-expanded="false" aria-controls="video-stability-help">?</button></div>
+                <div id="video-stability-help" class="blend-help" hidden><p>平滑相邻帧的人脸定位和几何变换，减轻替换区域的位置、角度抖动。快速运动时会自动放松平滑，以跟随当前画面。</p><p><strong>位置抖动：</strong>可适当提高后生成短片对比。数值越高也可能更滞后；它不处理颜色闪烁，不修复模糊或遮挡。</p><p class="blend-help-range">0% 关闭几何平滑；50% 为原有默认强度；100% 为较强平滑。默认 50%。</p></div>
+                <div class="video-percent-control"><input id="video-stability" type="range" min="0" max="100" step="1" value="50" aria-describedby="video-stability-help"><label class="video-percent-number"><input id="video-stability-number" type="number" min="0" max="100" step="1" value="50" required aria-label="视频稳定度百分比" aria-describedby="video-stability-help"><span aria-hidden="true">%</span></label></div>
+                <p class="field-help blend-adjustment-note">一次只改一项，再生成短片对比。修改参数不会自动更新已有结果。</p>
+              </details>
+              <p class="field-help">先处理所选范围开头最多 10 秒预览。原片中其他人物不应被替换；身份无法确认的帧会保留并标记。</p>
+              <button id="video-preview" type="button" class="button secondary" disabled>生成短片预览</button><button id="video-run" type="submit" class="button primary" disabled>处理完整范围</button><p id="video-run-help" class="field-help" role="status"></p>
+            </form></div>
+          </aside>
+          <div class="video-work-area">
+            <div class="panel"><div class="panel-heading"><div class="panel-title"><span class="step-number">02</span><h2>指定原片中的目标人物</h2></div><span id="video-reference-badge" class="subtle-tag">尚未选择</span></div><div class="video-body">
+              <div class="video-reference-toolbar"><div><label class="field-label" for="video-reference-time">参考画面时间（秒）</label><input id="video-reference-time" type="number" min="0" step="0.001" value="0"></div><button id="video-extract-reference" type="button" class="button secondary" disabled>读取画面并检测人脸</button></div>
+              <p class="field-help">选择一帧目标人物面部清晰的画面，再点击下方对应人脸。首版每个任务跟踪一个目标人物。</p>
+              <div class="video-mask-toolbar"><button id="video-mask-preview" class="button secondary small" type="button" disabled>预览替换范围</button><div class="video-reference-views" role="group" aria-label="参考画面显示方式"><button id="video-reference-original" type="button" aria-pressed="true" disabled>原图</button><button id="video-reference-overlay" type="button" aria-pressed="false" disabled>遮罩叠加</button></div></div>
+              <p id="video-mask-status" class="field-help" role="status">选中目标人脸后，可预览融合覆盖范围，无需先选择源人物。</p>
+              <div class="video-reference-stage"><img id="video-reference-image" alt="用于选择目标人物的视频参考画面" hidden><p id="video-reference-empty" class="muted">导入视频后，选取清晰的目标参考画面。</p></div>
+              <div id="video-mask-legend" class="video-mask-legend" hidden><div><span class="video-mask-swatch strong"></span><span>深绿色：较高覆盖</span><span class="video-mask-swatch soft"></span><span>浅绿色：边缘过渡</span></div><p>无绿色的区域保留原画面。这里只显示融合比例，不是换脸效果预测。</p><a id="video-mask-download" class="text-button" download="facework-mask.png">保存灰度遮罩</a></div>
+              <div id="video-faces" class="face-list"></div><p id="video-reference-help" class="field-help" role="status"></p>
+              <details class="video-original-details"><summary>查看原片（部分编码可能无法直接播放）</summary><video id="video-original-player" controls preload="metadata" playsinline hidden></video><p id="video-original-error" class="field-help" hidden>浏览器无法播放原片，可继续使用上方的时间抽帧选脸。</p></details>
+            </div></div>
+            <div class="panel"><div class="panel-heading"><h2>处理进度</h2><span id="video-job-state" class="subtle-tag" role="status">尚无任务</span></div><div class="video-body">
+              <div class="video-progress-label"><strong id="video-frame-progress">等待创建任务</strong><span id="video-eta" class="field-help"></span></div><progress id="video-processing-progress" max="1" value="0" aria-label="视频处理进度"></progress>
+              <p id="video-job-error" class="notice error-notice" role="alert" hidden></p><p id="video-operation-message" class="field-help" role="status"></p>
+              <div class="video-actions"><button id="video-pause" class="button secondary small" type="button" hidden>暂停并保存</button><button id="video-resume" class="button secondary small" type="button" hidden>继续处理</button><button id="video-cancel" class="button secondary small" type="button" hidden>取消任务</button></div>
+              <p id="video-task-note" class="field-help">任务在本机后台运行。关闭网页不会停止正在执行的任务。</p>
+            </div></div>
+            <div class="panel"><div class="panel-heading"><h2>预览与成片</h2><span class="subtle-tag">保存在本机</span></div><div class="video-body">
+              <div class="video-result-grid"><div id="video-preview-wrap" hidden><div class="image-label"><span>短片预览</span><a id="video-preview-download" class="text-button" download="facework-preview.mp4">保存预览</a></div><video id="video-preview-player" controls preload="metadata" playsinline></video></div><div id="video-result-wrap" hidden><div class="image-label"><span>完整结果</span><a id="video-result-download" class="text-button" download="facework-video.mp4">保存 MP4</a></div><video id="video-result-player" controls preload="metadata" playsinline></video></div></div>
+              <p id="video-output-empty" class="muted">先生成短片预览，检查目标人物和面部效果。</p><p id="video-playback-error" class="field-help" hidden>结果暂时无法播放，可尝试保存 MP4 后在本机播放器查看。</p>
+              <div id="video-warnings" class="notice warning-notice" hidden></div>
+              <div id="video-review-wrap" hidden><h3>需要检查的时间段</h3><p class="field-help">以下时间以导入原片为准；失检和不确定匹配会保留原画面。仍需检查其他位置的遮挡及画质。</p><div id="video-review-list" class="video-review-list"></div></div>
+              <details class="video-file-management"><summary>文件管理</summary><p class="field-help">清理临时数据会移除续处理所需片段和检查点，保留原片及成片。删除任务会同时删除该任务的原片副本、身份快照、预览和结果；外部原始视频不会被修改。</p><div class="video-actions"><button id="video-cleanup" type="button" class="button secondary small" disabled>清理临时数据</button><button id="video-delete" type="button" class="button secondary small" disabled>删除任务及文件</button></div></details>
+            </div></div>
+          </div>
+        </div>
+      </section>
+      <section id="diagnostics-page" class="page" aria-labelledby="comparison-title" hidden>
+        <div class="page-heading"><div><span class="eyebrow">CASTING PREVIEW</span><h1 id="comparison-title">换一遍，看谁更合适。</h1><p>让素材库里的人物换到同一画面中，直接看图选择你喜欢的效果。</p></div><button id="comparison-refresh" class="button secondary" type="button">刷新素材与任务</button></div>
+        <p id="comparison-message" class="comparison-message field-help" role="status"></p>
+        <div class="comparison-setup">
+          <section class="panel comparison-target-panel"><div class="panel-heading"><h2>01 · 选择目标画面</h2></div><div class="comparison-body">
+            <label class="field-label" for="comparison-kind">想替换哪份素材里的人？</label><select id="comparison-kind"><option value="image">一张照片</option><option value="video">视频中的几帧画面</option></select>
+            <div id="comparison-photo-input"><button id="comparison-photo-upload" class="button secondary" type="button">选择目标照片</button><input id="comparison-photo-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden><p id="comparison-photo-name" class="field-help">JPG / PNG / WEBP，单张不超过 30 MiB。</p></div>
+            <div id="comparison-video-input" hidden>
+              <div class="comparison-toolbar"><button id="comparison-video-upload" class="button secondary" type="button">上传目标视频</button><button id="comparison-upload-cancel" class="text-button" type="button" hidden>取消导入</button><input id="comparison-video-file" type="file" accept="video/mp4,video/quicktime,.mp4,.mov" hidden></div>
+              <label class="field-label" for="comparison-video-job">或使用已导入的视频</label><select id="comparison-video-job"><option value="">请选择视频</option></select>
+              <p id="comparison-video-info" class="field-help">MP4 / MOV。上传完成后选择时间范围。</p><video id="comparison-player" controls preload="metadata" playsinline hidden></video><p id="comparison-player-error" class="field-help" hidden>浏览器暂时无法播放此编码，仍可输入时间范围抽帧。</p>
+              <div class="comparison-range"><div><label class="field-label" for="comparison-start">从第几秒开始</label><input id="comparison-start" type="number" min="0" step="0.001" value="0"><button id="comparison-set-start" class="text-button" type="button">用当前播放时间</button></div><div><label class="field-label" for="comparison-end">到第几秒结束</label><input id="comparison-end" type="number" min="0.001" step="0.001"><button id="comparison-set-end" class="text-button" type="button">用当前播放时间</button></div><div><label class="field-label" for="comparison-count">抽取几帧</label><select id="comparison-count"><option value="1">1 帧</option><option value="2">2 帧</option><option value="3" selected>3 帧</option><option value="4">4 帧</option><option value="5">5 帧</option></select></div></div>
+              <button id="comparison-extract" class="button secondary" type="button" disabled>从这段视频抽取画面</button><p id="comparison-range-help" class="field-help"></p>
+            </div>
+            <div id="comparison-targets" class="comparison-targets"></div><p id="comparison-target-help" class="field-help">先选目标素材；出现多个人物时，点选准备被替换的那一位。</p>
+          </div></section>
+          <section class="panel comparison-people-panel"><div class="panel-heading"><h2>02 · 哪些人物来试换</h2><span id="comparison-selected-count" class="subtle-tag">0 位</span></div><div class="comparison-body">
+            <div class="comparison-toolbar"><button id="comparison-select-all" type="button" class="text-button">全选已就绪人物</button><button id="comparison-select-none" type="button" class="text-button">取消全选</button><button id="comparison-open-library" type="button" class="text-button">管理人物素材</button></div>
+            <div id="comparison-people" class="comparison-people"></div><p id="comparison-people-help" class="field-help"></p>
+            <button id="comparison-build-profiles" class="button secondary" type="button" hidden>为未就绪人物建立身份档案</button><p id="comparison-build-help" class="field-help" hidden>使用各人物已有照片建立或更新档案，完成后加入试换。不会训练新的模型。</p>
+            <div class="comparison-launch"><p id="comparison-work-count" class="comparison-work-count">选择目标和人物后开始</p><p class="field-help">所有人物使用相同画面和融合设置，结果逐张出现。可暂停，稍后继续。</p><details class="comparison-settings"><summary>本次统一融合设置</summary><p class="field-help">羽化 8、收缩 2、颜色匹配 100%、四边偏移 0。仅用于本次看图比较。</p></details><button id="comparison-generate" class="button primary" type="button" disabled>生成全部人物对比</button><p id="comparison-generate-help" class="field-help" role="status"></p></div>
+          </div></section>
+        </div>
+        <section class="panel comparison-results-panel"><div class="panel-heading"><h2>03 · 看图选人</h2><span class="subtle-tag">由你判断</span></div><div class="comparison-body">
+          <div class="comparison-history-bar"><label class="field-label" for="comparison-history">本地对比任务</label><select id="comparison-history"><option value="">选择历史任务</option></select><button id="comparison-delete" class="button secondary small" type="button" disabled>删除这次对比</button></div>
+          <p id="comparison-connection-error" class="notice" hidden></p><p id="comparison-empty" class="comparison-empty">生成后，在这里比较每个人物换上去的样子。</p>
+          <div id="comparison-results" hidden>
+            <div class="comparison-progress-heading"><div><h3 id="comparison-job-name"></h3><p id="comparison-progress-text" class="field-help" role="status"></p></div><div class="comparison-toolbar"><button id="comparison-pause" class="button secondary small" type="button" hidden>暂停</button><button id="comparison-resume" class="button secondary small" type="button" hidden>继续生成</button></div></div><progress id="comparison-progress" max="1" value="0"></progress><p id="comparison-job-error" class="notice" hidden></p><p class="field-help">下面结果对应这次任务保存的素材。修改上方选择后，需点击“生成全部人物对比”创建新任务。</p>
+            <div id="comparison-frame-tabs" class="comparison-frame-tabs" aria-label="切换对比时刻"></div>
+            <div class="comparison-view-toolbar"><div class="comparison-view-switch" role="group" aria-label="显示范围"><button id="comparison-view-face" type="button" aria-pressed="true">看人脸</button><button id="comparison-view-full" type="button" aria-pressed="false">看完整画面</button></div><label class="comparison-check"><input id="comparison-favorites-only" type="checkbox">只看我标记的人物</label></div>
+            <div class="comparison-gallery-layout"><aside class="comparison-original"><span class="comparison-card-label">目标原图</span><img id="comparison-original-image" alt="本次选定的原始目标画面"><p id="comparison-original-label" class="field-help"></p><p class="field-help">点击图片可放大查看。</p></aside><div id="comparison-gallery" class="comparison-gallery"></div></div>
+            <p class="field-help comparison-storage-note">对比图片和人物标记保存在本机。删除任务只清理这次对比，原始素材仍保留。视频抽帧用于看效果，不代表整段视频的连贯表现。</p>
+          </div>
+        </div></section>
+        <dialog id="comparison-lightbox" class="comparison-lightbox"><form method="dialog"><button class="button secondary small" type="submit" aria-label="关闭大图">关闭</button></form><p id="comparison-lightbox-label"></p><img id="comparison-lightbox-image" alt="放大的对比图片"></dialog>
+      </section>
+      <footer class="app-footer"><span>FACEWORK / 本地人像工作台</span><span>人物身份 / 配对训练</span></footer>
     </main>
   </div>
 </body>

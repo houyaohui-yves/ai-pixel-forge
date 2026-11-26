@@ -2,7 +2,7 @@
 
 Derived from DeepFaceLab/core/leras/archis/DeepFakeArchi.py and
 models/Model_SAEHD/Model.py. GPL-3.0; see LICENSE and THIRD_PARTY.md.
-This is a strict inference implementation, not a port of the DFL trainer.
+The graph is shared by strict checkpoint inference and the local starter trainer.
 """
 from pathlib import Path
 import json
@@ -52,14 +52,8 @@ def describe_model(directory, prefix=None):
             "iteration": int(data.get("iter", 0)), "options": options}
 
 
-class SAEHDPredictor:
-    def __init__(self, descriptor, device="cpu"):
-        self.info, self.device = descriptor, device
-        self.resolution = descriptor["resolution"]
-        self.double = descriptor["archi"] == "df-d"
-        self.parts = {name: TensorWeights(Path(descriptor["directory"]) / (descriptor["prefix"] + "_" + name + ".npy"), device)
-                      for name in ("encoder", "inter", "decoder_src", "decoder_dst")}
-
+class SAEHDGraph:
+    """Tensor operations independent of inference or trainable weight storage."""
     def upscale(self, weights, x, prefix):
         return depth_to_space(F.leaky_relu(weights.conv(x, prefix + "/conv1", use_bias=True), 0.1))
 
@@ -84,18 +78,30 @@ class SAEHDPredictor:
             x = weights.conv(x, "out_conv", use_bias=True)
         return torch.sigmoid(x), mask
 
-    @torch.inference_mode()
-    def predict(self, aligned_bgr):
-        if aligned_bgr.shape != (self.resolution, self.resolution, 3):
-            raise ValueError("输入图片尺寸与模型不匹配")
-        x = torch.from_numpy(np.ascontiguousarray(aligned_bgr.transpose(2, 0, 1))).float().unsqueeze(0).to(self.device) / 255.0
+    def encode(self, x):
+        batch = x.shape[0]
         encoder, inter = self.parts["encoder"], self.parts["inter"]
         for i in range(4):
             x = F.leaky_relu(encoder.conv(x, f"down1/downs_{i}/conv1", stride=2, use_bias=True), 0.1)
         x = inter.dense(inter.dense(x.flatten(1), "dense1"), "dense2")
         low = self.resolution // (32 if self.double else 16)
-        x = x.reshape(1, -1, low, low)
-        x = self.upscale(inter, x, "upscale1")
+        return self.upscale(inter, x.reshape(batch, -1, low, low), "upscale1")
+
+
+class SAEHDPredictor(SAEHDGraph):
+    def __init__(self, descriptor, device="cpu"):
+        self.info, self.device = descriptor, device
+        self.resolution = descriptor["resolution"]
+        self.double = descriptor["archi"] == "df-d"
+        self.parts = {name: TensorWeights(Path(descriptor["directory"]) / (descriptor["prefix"] + "_" + name + ".npy"), device)
+                      for name in ("encoder", "inter", "decoder_src", "decoder_dst")}
+
+    @torch.inference_mode()
+    def predict(self, aligned_bgr):
+        if aligned_bgr.shape != (self.resolution, self.resolution, 3):
+            raise ValueError("输入图片尺寸与模型不匹配")
+        x = torch.from_numpy(np.ascontiguousarray(aligned_bgr.transpose(2, 0, 1))).float().unsqueeze(0).to(self.device) / 255.0
+        x = self.encode(x)
         face, source_mask = self.decode(self.parts["decoder_src"], x)
         target_mask = self.decode(self.parts["decoder_dst"], x, mask_only=True)
         face = face[0].permute(1, 2, 0).cpu().numpy()

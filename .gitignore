@@ -1,6 +1,9 @@
 # Local reference sources, archives, weights and datasets are never committed.
 /LocalReferences/
 
+# Local photo materials.
+/LocalPhotos/
+
 # Also exclude their original locations until they are moved into LocalReferences.
 # The first directory name includes a space before its trailing slash.
 /AI face swap /

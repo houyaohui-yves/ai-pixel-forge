@@ -1,12 +1,13 @@
 """Reusable, file- and HTTP-independent frame processing for images and video."""
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
 from pathlib import Path
 import time
 
 import numpy as np
 import torch
 
-from .geometry import align_face, blend_face, quality_report
+from .geometry import _finite_setting, _mask_settings, align_face, blend_face, quality_report
 from .model import SAEHDPredictor
 
 
@@ -28,10 +29,26 @@ class BlendOptions:
     feather: int = 8
     erode: int = 4
     color_match: bool = True
+    color_strength: float = 1.0
+    mask_top: int = 0
+    mask_bottom: int = 0
+    mask_left: int = 0
+    mask_right: int = 0
 
     def __post_init__(self):
-        if not 0 <= self.feather <= 30 or not 0 <= self.erode <= 20:
-            raise ValueError("羽化需为 0～30，边缘收缩需为 0～20")
+        _mask_settings(self.feather, self.erode, self.mask_top, self.mask_bottom, self.mask_left, self.mask_right)
+        _finite_setting(self.color_strength, "颜色匹配强度", 0, 1)
+        if not isinstance(self.color_match, bool):
+            raise ValueError("颜色匹配开关需为布尔值")
+
+    @classmethod
+    def from_dict(cls, payload, *, feather=8, erode=4):
+        """Read known blend fields without coercing invalid JSON values."""
+        if not isinstance(payload, Mapping):
+            raise ValueError("融合参数需为对象")
+        values = {"feather": feather, "erode": erode}
+        values.update({name: payload[name] for name in cls.__dataclass_fields__ if name in payload})
+        return cls(**values)
 
 
 @dataclass
@@ -84,8 +101,7 @@ class FacePipeline:
             self._model_key = key
         aligned, affine = align_face(frame_bgr, np.asarray(face["landmarks"], np.float32), model["resolution"], model["face_type"])
         swapped, mask = self._predictor.predict(aligned)
-        merged, full_mask = blend_face(frame_bgr, swapped, mask, affine,
-                                       feather=options.feather, erode=options.erode, color_match=options.color_match)
+        merged, full_mask = blend_face(frame_bgr, swapped, mask, affine, **asdict(options))
         warnings = list(quality_report(frame_bgr, face["box"], np.asarray(face["landmarks"]))["warnings"])
         if np.count_nonzero(full_mask > 20) < 100:
             warnings.append("有效融合区域很小，请检查模型训练状态或减小边缘收缩")

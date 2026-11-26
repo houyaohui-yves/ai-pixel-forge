@@ -124,3 +124,59 @@ def test_blending_rejects_nonfinite_prediction():
     with pytest.raises(ValueError, match="无效"):
         blend_face(np.zeros((40, 40, 3), np.uint8), np.full((20, 20, 3), np.nan),
                    np.ones((20, 20)), np.array([[1, 0, 0], [0, 1, 0]]))
+
+
+@pytest.mark.parametrize('side,axis,edge', [('top',0,0),('bottom',0,1),('left',1,0),('right',1,1)])
+@pytest.mark.parametrize('distance', [-4,4])
+def test_directional_mask_adjustment_moves_only_requested_bounds(side,axis,edge,distance):
+    from facework.geometry import prepare_mask
+    mask=np.zeros((64,64),np.float32);mask[20:44,20:44]=1
+    actual=prepare_mask(mask,feather=0,erode=0,**{'mask_'+side:distance})
+    y,x=np.nonzero(actual)
+    bounds=[[int(y.min()),int(y.max())],[int(x.min()),int(x.max())]]
+    expected=[[20,43],[20,43]]
+    expected[axis][edge]+=distance if edge else -distance
+    assert bounds==expected
+    assert actual.dtype==np.float32 and actual.min()>=0 and actual.max()<=1
+    np.testing.assert_array_equal(mask[20:44,20:44],np.ones((24,24)))
+
+
+def test_color_strength_endpoints_and_halfway_are_real_pixel_changes():
+    image=np.full((64,64,3),(180,100,60),np.uint8)
+    source=np.full((32,32,3),(.2,.3,.6),np.float32)
+    mask=np.zeros((32,32),np.float32);mask[5:27,5:27]=1
+    affine=np.array([[1.,0.,-16.],[0.,1.,-16.]])
+    outputs=[]
+    for strength in (0.,.5,1.):
+        output,alpha=blend_face(image,source,mask,affine,feather=0,color_strength=strength)
+        outputs.append(output)
+        np.testing.assert_array_equal(output[alpha==0],image[alpha==0])
+    off,_=blend_face(image,source,mask,affine,feather=0,color_match=False)
+    np.testing.assert_array_equal(outputs[0],off)
+    assert np.abs(outputs[0].astype(float)-outputs[2]).mean()>1
+    np.testing.assert_allclose(outputs[1],(outputs[0].astype(float)+outputs[2])/2,atol=1)
+    np.testing.assert_array_equal(outputs[2],blend_face(image,source,mask,affine,feather=0)[0])
+
+
+def test_preview_warp_and_actual_mask_are_identical_with_all_edge_adjustments():
+    from facework.geometry import prepare_mask,warp_mask
+    image=np.full((120,160,3),100,np.uint8);source=np.full((64,64,3),.7,np.float32)
+    mask=np.zeros((64,64),np.float32);cv2.ellipse(mask,(32,32),(20,25),0,0,360,1,-1)
+    affine=np.array([[.8,.1,-15],[-.1,.8,-20]])
+    options=dict(feather=6,erode=2,mask_top=4,mask_bottom=-3,mask_left=-2,mask_right=5)
+    result,actual=blend_face(image,source,mask,affine,**options)
+    preview=np.rint(warp_mask(prepare_mask(mask,**options),affine,image.shape)*255).astype(np.uint8)
+    np.testing.assert_array_equal(actual,preview)
+    np.testing.assert_array_equal(result[actual==0],image[actual==0])
+
+
+@pytest.mark.parametrize('options',[{'color_strength':float('nan')},{'color_strength':True},{'color_strength':10**400},{'mask_top':21},{'mask_right':-21},{'mask_bottom':.5},{'mask_left':False},{'feather':'8'},{'erode':float('inf')},{'color_match':1}])
+def test_blend_options_reject_invalid_new_fields(options):
+    from facework.pipeline import BlendOptions
+    with pytest.raises(ValueError):BlendOptions.from_dict(options)
+
+
+def test_excessive_directional_shrink_reports_empty_mask():
+    from facework.geometry import prepare_mask
+    mask=np.zeros((32,32),np.float32);mask[14:18,14:18]=1
+    with pytest.raises(ValueError,match='遮罩为空'):prepare_mask(mask,mask_top=-20)
